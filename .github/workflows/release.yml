@@ -34,19 +34,18 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pytest
+          pip install -r requirements.txt pytest PyGithub
 
       - name: Run Sandbox Smoke Tests
         run: |
           python -m pytest tests/test_smoke.py
 
-      - name: Finalize Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ github.event.inputs.tag_name || github.ref_name }}
-        run: |
-          python -c "import os, sys; from app.release import ReleaseManager; \
-          rm = ReleaseManager(); \
-          res = rm.create_production_release(os.environ['TAG_NAME'], 'Automated AI Factory Release', ['requirements.txt']); \
-          print(res); \
-          sys.exit(0 if res else 1)"
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
+          name: Release ${{ github.event.inputs.tag_name || github.ref_name }}
+          generate_release_notes: true
+          files: |
+            requirements.txt
+            README.md
