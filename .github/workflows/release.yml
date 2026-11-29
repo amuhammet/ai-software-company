@@ -3,8 +3,8 @@ name: AI Software Factory Release
 on:
   push:
     tags:
-      - 'v*' # Yalnızca v1.0.0 gibi sürüm etiketlerinde tetiklenir
-  workflow_dispatch: # GitHub Actions sekmesinden manuel tetikleme imkanı
+      - 'v*'
+  workflow_dispatch:
     inputs:
       tag_name:
         description: 'Yayınlanacak sürüm etiketi (Örn: v1.0.0)'
@@ -23,10 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -34,11 +34,11 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt pytest
 
       - name: Run Sandbox Smoke Tests
         run: |
-          pytest tests/test_smoke.py
+          python -m pytest tests/test_smoke.py
 
       - name: Finalize Release
         env:
