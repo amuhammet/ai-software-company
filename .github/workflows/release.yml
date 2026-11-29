@@ -2,17 +2,21 @@ name: AI Software Factory Release
 
 on:
   push:
-    paths:
-      - 'releases/**' # Trigger only when files are moved to the releases folder
     tags:
-      - 'v*' # Trigger on version tags
+      - 'v*' # Yalnızca v1.0.0 gibi sürüm etiketlerinde tetiklenir
+  workflow_dispatch: # GitHub Actions sekmesinden manuel tetikleme imkanı
+    inputs:
+      tag_name:
+        description: 'Yayınlanacak sürüm etiketi (Örn: v1.0.0)'
+        required: true
+        default: 'v1.0.0'
 
 concurrency:
   group: release-pipeline
-  cancel-in-progress: false # Ensure releases happen sequentially
+  cancel-in-progress: false
 
 permissions:
-  contents: write # Required to create releases and tags
+  contents: write
 
 jobs:
   validate-and-deploy:
@@ -25,6 +29,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip'
 
       - name: Install Dependencies
         run: |
@@ -33,16 +38,15 @@ jobs:
 
       - name: Run Sandbox Smoke Tests
         run: |
-          # This ensures the codebase can actually run in the sandbox 
-          # before the GitHub release is finalized.
           pytest tests/test_smoke.py
 
       - name: Finalize Release
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.event.inputs.tag_name || github.ref_name }}
         run: |
-          # Call the release manager to attach metadata and artifacts
-          python -c "from app.release import ReleaseManager; \
+          python -c "import os, sys; from app.release import ReleaseManager; \
           rm = ReleaseManager(); \
-          print(rm.create_production_release('${{ github.ref_name }}', 'Automated AI Factory Release', ['requirements.txt']))"
+          res = rm.create_production_release(os.environ['TAG_NAME'], 'Automated AI Factory Release', ['requirements.txt']); \
+          print(res); \
+          sys.exit(0 if res else 1)"
